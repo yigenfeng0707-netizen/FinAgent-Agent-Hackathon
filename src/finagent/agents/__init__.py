@@ -30,8 +30,14 @@ def build_agents(llm: LLMClient) -> dict[str, BaseAgent]:
 
 
 def _wrap(agent: BaseAgent):
-    async def node(state_dict: dict[str, Any]) -> dict[str, Any]:
-        state = AgentState(**state_dict)
+    async def node(state_dict: Any) -> dict[str, Any]:
+        # LangGraph 可能传入 dict 或 AgentState 实例，统一兼容
+        if isinstance(state_dict, AgentState):
+            state = state_dict
+        elif isinstance(state_dict, dict):
+            state = AgentState(**state_dict)
+        else:  # 兜底：尝试模型_validate
+            state = AgentState.model_validate(state_dict)
         out = await agent.run(state)
         return out.model_dump()
     return node

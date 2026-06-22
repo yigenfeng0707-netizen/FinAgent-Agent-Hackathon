@@ -48,23 +48,39 @@ class ReviewerAgent(BaseAgent):
 
     def _rule_check(self, report: str, indicators: list[dict]) -> list[dict]:
         violations: list[dict] = []
-        ind_map = {it.get("name", ""): it for it in indicators if it.get("name")}
-        # 抓报告中所有数字
-        nums = re.findall(r"-?\d+(?:\.\d+)?", report)
-        # 抽样校验：每个指标值是否出现在报告中
-        for name, it in ind_map.items():
+        # 抓报告中所有数字（含小数），转为 float 集合，做数值级匹配
+        report_nums: set[float] = set()
+        for n in re.findall(r"-?\d+(?:\.\d+)?", report):
+            try:
+                report_nums.add(float(n))
+            except ValueError:
+                continue
+
+        for it in indicators:
+            name = it.get("name", "")
             v = it.get("value")
             if not isinstance(v, (int, float)):
                 continue
-            target = str(v)
-            if target not in report and abs(v) >= 1:
-                # 容忍单位换算：尝试亿元/万元
-                alt = [str(round(v / 10000, 2)), str(round(v * 10000, 2))]
-                if any(a in report for a in alt):
-                    continue
-                violations.append({
-                    "indicator": name,
-                    "expected": target,
-                    "report_value": "(缺失)",
-                })
+            # 主值匹配：报告数字集合中存在该值（容忍浮点）
+            if self._num_in(v, report_nums):
+                continue
+            # 容忍单位换算：亿元/万元互换（×10000 / ÷10000）
+            alts = [v * 10000, v / 10000]
+            if any(self._num_in(a, report_nums) for a in alts):
+                continue
+            # 容忍百分比：22.25 在报告里可能写 22.25% 已被抓到，跳过
+            violations.append({
+                "indicator": name,
+                "expected": str(v),
+                "report_value": "(缺失)",
+            })
         return violations
+
+    @staticmethod
+    def _num_in(target: float, nums: set[float], eps: float = 0.01) -> bool:
+        """数值级匹配，容忍浮点误差与四舍五入。"""
+        t = round(target, 2)
+        for n in nums:
+            if abs(round(n, 2) - t) <= eps:
+                return True
+        return False

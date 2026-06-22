@@ -30,12 +30,9 @@ class PlannerAgent(BaseAgent):
             raw = await self._chat(SYSTEM, state.query, temperature=0.1)
             plan = json.loads(raw)
             state.plan = plan.get("plan", "")
-            state.raw_docs = plan.get("scope", []) and [{"scope": s} for s in plan["scope"]]
+            state.raw_docs = [{"scope": s} for s in plan.get("scope", [])]
             # key_metrics 暂存于 cleaned_docs 占位，后续 extractor 使用
             state.cleaned_docs = [{"key_metrics": plan.get("key_metrics", [])}]
-            logger_extra = plan.get("key_metrics", [])
-            from ... import _noop  # noqa: F401  (避免未用变量告警)
-            _ = logger_extra
         except Exception as e:  # noqa: BLE001
             return self._err(state, f"规划失败: {e}")
         return state

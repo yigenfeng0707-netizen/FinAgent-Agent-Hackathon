@@ -24,3 +24,14 @@ def test_rule_check_passes_when_present() -> None:
     report = "营业收入 123.45 亿元，同比增长。"
     indicators = [{"name": "营业收入", "value": 123.45, "unit": "亿元"}]
     assert agent._rule_check(report, indicators) == []
+
+
+def test_rule_check_num_level_match() -> None:
+    """数值级匹配：容忍浮点精度与单位换算。"""
+    agent = ReviewerAgent(_StubLLM())  # type: ignore[arg-type]
+    # 4009.17 在报告里写作 4009.17，应匹配
+    r1 = agent._rule_check("营收 4009.17 亿元", [{"name": "营收", "value": 4009.17}])
+    assert r1 == []
+    # 单位换算：指标 0.5 亿元 = 5000 万元，报告写 5000 应匹配
+    r2 = agent._rule_check("金额 5000 万元", [{"name": "金额", "value": 0.5, "unit": "亿元"}])
+    assert r2 == []
