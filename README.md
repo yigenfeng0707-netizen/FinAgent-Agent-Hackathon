@@ -4,6 +4,10 @@
 >
 > 从场景畅想到行业应用，打通 Agent 落地最后 1 公里。
 
+![FinAgent 封面](assets/cover.png)
+
+![7-Agent 流水线](assets/cover-flow.png)
+
 [![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg)](https://fastapi.tiangolo.com)
 [![Next.js](https://img.shields.io/badge/Next.js-15-black.svg)](https://nextjs.org)
