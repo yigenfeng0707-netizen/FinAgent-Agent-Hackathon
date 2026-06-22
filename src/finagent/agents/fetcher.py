@@ -1,0 +1,61 @@
+"""抓取 Agent：合规公开数据源（示例实现，可插接真实 API）。"""
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+import httpx
+from bs4 import BeautifulSoup
+
+from ..config import get_settings
+from ..logging import logger
+from ..models import AgentState
+from .base import BaseAgent
+
+
+class FetcherAgent(BaseAgent):
+    name = "fetcher"
+    description = "抓取公开财报/公告/资讯"
+
+    def __init__(self, llm: LLMClient) -> None:
+        super().__init__(llm)
+        self.settings = get_settings()
+        self.cache: Path = self.settings.data_cache_dir
+        self.cache.mkdir(parents=True, exist_ok=True)
+
+    async def run(self, state: AgentState) -> AgentState:
+        docs: list[dict] = []
+        async with httpx.AsyncClient(
+            timeout=self.settings.data_fetch_timeout,
+            headers={"User-Agent": "FinAgent/0.1 (+research)"},
+        ) as client:
+            for scope in state.raw_docs:
+                topic = scope.get("scope", state.query)
+                try:
+                    text = await self._fetch_topic(client, topic)
+                    docs.append(
+                        {
+                            "scope": topic,
+                            "source": "公开资讯",
+                            "text": text,
+                            "hash": hashlib.sha256(text.encode()).hexdigest()[:16],
+                        }
+                    )
+                except Exception as e:  # noqa: BLE001
+                    logger.warning("抓取 {} 失败: {}", topic, e)
+                    state.errors.append(f"[fetcher] {topic}: {e}")
+        state.raw_docs = docs
+        return state
+
+    async def _fetch_topic(self, client: httpx.AsyncClient, topic: str) -> str:
+        """示例：抓取公开搜索摘要。生产环境替换为持牌数据 API。"""
+        # 这里用 DuckDuckGo HTML（无密钥、合规）做示例占位
+        url = "https://html.duckduckgo.com/html/"
+        resp = await client.post(url, data={"q": f"{topic} 财报 公告"})
+        resp.raise_for_status()
+        soup = BeautifulSoup(resp.text, "lxml")
+        snippets = [
+            r.get_text(" ", strip=True)
+            for r in soup.select(".result__snippet")[:8]
+        ]
+        return "\n".join(snippets) if snippets else f"（无公开摘要：{topic}）"

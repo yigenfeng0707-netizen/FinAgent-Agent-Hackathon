@@ -1,0 +1,28 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --bg: #0a0e1a; --panel: #111827; --accent: #3b82f6; --text: #e5e7eb; --muted: #9ca3af; --ok: #10b981; --warn: #f59e0b; --err: #ef4444; }
+body { background: var(--bg); color: var(--text); font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; min-height: 100vh; }
+.app { max-width: 1100px; margin: 0 auto; padding: 24px; }
+header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+header h1 { font-size: 22px; }
+header .badge { background: var(--accent); color: #fff; padding: 2px 10px; border-radius: 999px; font-size: 12px; }
+.panel { background: var(--panel); border: 1px solid #1f2937; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+.input-row { display: flex; gap: 10px; }
+input[type="text"] { flex: 1; padding: 11px 14px; border-radius: 8px; border: 1px solid #374151; background: #0b1020; color: var(--text); font-size: 15px; }
+button { background: var(--accent); color: #fff; border: 0; padding: 11px 22px; border-radius: 8px; font-size: 15px; cursor: pointer; font-weight: 600; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }
+.metric { background: #0b1020; border-radius: 8px; padding: 12px; }
+.metric .v { font-size: 20px; font-weight: 700; }
+.metric .l { color: var(--muted); font-size: 12px; }
+.indicators table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+.indicators th, .indicators td { padding: 8px 10px; border-bottom: 1px solid #1f2937; text-align: left; font-size: 14px; }
+.indicators th { color: var(--muted); font-weight: 500; }
+.report { line-height: 1.7; }
+.report h1 { font-size: 22px; margin: 16px 0 8px; }
+.report h2 { font-size: 17px; margin: 14px 0 6px; color: var(--accent); }
+.report table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+.report th, .report td { border: 1px solid #1f2937; padding: 6px 10px; font-size: 14px; }
+.report ul { padding-left: 22px; }
+.errors { color: var(--err); font-size: 13px; }
+.ok { color: var(--ok); } .warn { color: var(--warn); } .err { color: var(--err); }
+.load { color: var(--muted); text-align: center; padding: 40px; }
