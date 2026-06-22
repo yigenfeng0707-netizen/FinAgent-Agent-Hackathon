@@ -77,8 +77,12 @@ class ReviewerAgent(BaseAgent):
         return violations
 
     @staticmethod
-    def _num_in(target: float, nums: set[float], eps: float = 0.01) -> bool:
-        """数值级匹配，容忍浮点误差与四舍五入。"""
+    def _num_in(target: float, nums: set[float], eps: float = 1.0) -> bool:
+        """数值级匹配，容忍浮点误差、四舍五入与轻度整数化（如 167.1→167）。
+
+        eps=1.0 容忍 ±1 范围内归一化差异，对金融研报中"约167GWh"这类
+        口语化整数表达友好，同时不放过数量级错误（如 167 vs 1670）。
+        """
         t = round(target, 2)
         for n in nums:
             if abs(round(n, 2) - t) <= eps:
