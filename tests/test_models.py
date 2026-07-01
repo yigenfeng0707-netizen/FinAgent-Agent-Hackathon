@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from finagent.models import AgentState, ResearchReport, ReportSection, FinancialIndicator
+from finagent.models import AgentState, FinancialIndicator, ReportSection, ResearchReport
 
 
 def test_agent_state_defaults() -> None:

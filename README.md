@@ -86,7 +86,7 @@ FinAgent 将投研流程拆解为 7 个智能体协作流水线，对齐真实�
 | 大模型 | GLM-5.2（AtomGit AI 提供，昇腾 0Day 支持，1M 长上下文） |
 | Agent 框架 | LangGraph 多智能体状态图 |
 | 后端 | FastAPI + Pydantic v2 + Python 3.11 |
-| 前端 | Next.js 15 + React 19 + Tailwind 风格 |
+| 前端 | Next.js 15 + React 18 + Tailwind 风格 |
 | 知识库 | RAG（内存 / Chroma 可插拔） |
 | 部署 | Docker Compose 一键启动 |
 | 算力 | 默认云端推理；支持昇腾 NPU 本地部署（见 `docs/ascend-deploy.md`） |
@@ -121,7 +121,8 @@ cd frontend && npm install && npm run dev
 ### 4.4 命令行直接生成研报
 
 ```bash
-finagent research "宁德时代"
+finagent research "宁德时代"     # 直接生成并打印研报
+finagent run                      # 启动 API 服务（等价 uvicorn）
 ```
 
 ## 五、API 一览

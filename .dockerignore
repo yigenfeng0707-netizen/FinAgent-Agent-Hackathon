@@ -1,0 +1,23 @@
+# 部署时忽略（减小上传包）
+.venv
+__pycache__
+*.pyc
+.git
+node_modules
+frontend/node_modules
+frontend/.next
+*.mp4
+data/video
+data/cache
+data/vector
+.pytest_cache
+.mypy_cache
+.ruff_cache
+htmlcov
+.coverage
+_*.txt
+_*.py
+Agent Hackathon.pptx
+FinAgent-Pitch.pptx
+assets/ppt-template
+assets/cinema_preview.png

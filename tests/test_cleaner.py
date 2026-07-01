@@ -6,7 +6,7 @@ from finagent.models import AgentState
 
 
 class _StubLLM:
-    async def chat(self, *a, **k):  # noqa: ANN002
+    async def chat(self, *a, **k):
         return ""
 
 

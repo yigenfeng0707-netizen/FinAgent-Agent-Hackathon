@@ -26,3 +26,25 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .errors { color: var(--err); font-size: 13px; }
 .ok { color: var(--ok); } .warn { color: var(--warn); } .err { color: var(--err); }
 .load { color: var(--muted); text-align: center; padding: 40px; }
+.pipeline-panel { padding-bottom: 24px; }
+.pipeline-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.pipeline-header h2 { font-size: 16px; font-weight: 600; }
+.pipeline-pct { font-size: 14px; color: var(--accent); font-weight: 700; }
+.progress-bar { height: 6px; background: #1f2937; border-radius: 999px; overflow: hidden; margin-bottom: 20px; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #6366f1); border-radius: 999px; transition: width 0.4s ease; }
+.pipeline-steps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+@media (max-width: 900px) { .pipeline-steps { grid-template-columns: repeat(2, 1fr); } }
+.pipeline-step { background: #0b1020; border: 1px solid #1f2937; border-radius: 10px; padding: 12px 8px; text-align: center; transition: border-color 0.3s, background 0.3s; }
+.pipeline-step.running { border-color: var(--accent); background: rgba(59, 130, 246, 0.08); }
+.pipeline-step.done { border-color: var(--ok); background: rgba(16, 185, 129, 0.06); }
+.step-icon { width: 28px; height: 28px; line-height: 28px; border-radius: 50%; background: #1f2937; margin: 0 auto 6px; font-size: 13px; font-weight: 700; }
+.pipeline-step.running .step-icon { background: var(--accent); color: #fff; animation: pulse 1.2s infinite; }
+.pipeline-step.done .step-icon { background: var(--ok); color: #fff; }
+.step-label { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.step-status { font-size: 11px; color: var(--muted); }
+.pipeline-step.running .step-status { color: var(--accent); }
+.pipeline-step.done .step-status { color: var(--ok); }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+.panel-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; }
+button.btn-secondary { background: #1f2937; border: 1px solid #374151; font-size: 14px; padding: 9px 16px; }
+button.btn-secondary:hover:not(:disabled) { background: #374151; }

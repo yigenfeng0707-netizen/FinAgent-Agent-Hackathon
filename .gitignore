@@ -26,6 +26,7 @@ env/
 .env.local
 
 # Data / runtime
+# data/ 整体忽略（含运行时产物：cache/、logs/、vector/、video/ 等）
 data/
 *.log
 *.db
@@ -52,3 +53,7 @@ frontend/tsconfig.tsbuildinfo
 # OS
 .DS_Store
 Thumbs.db
+
+# Local secrets / CI temp
+阿里云域名和服务器配置.txt
+_*.txt

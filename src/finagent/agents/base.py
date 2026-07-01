@@ -21,7 +21,7 @@ class BaseAgent(ABC):
     async def run(self, state: AgentState) -> AgentState:
         """执行 Agent 逻辑，返回更新后的 state。"""
 
-    async def _chat(self, system: str, user: str, *, temperature: float = 0.2) -> str:
+    async def _chat(self, system: str, user: str, *, temperature: float = 0.2, max_tokens: int | None = None) -> str:
         logger.info("Agent[{}] 调用 LLM", self.name)
         return await self.llm.chat(
             [
@@ -29,6 +29,7 @@ class BaseAgent(ABC):
                 {"role": "user", "content": user},
             ],
             temperature=temperature,
+            max_tokens=max_tokens,
         )
 
     def _err(self, state: AgentState, msg: str) -> AgentState:

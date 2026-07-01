@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ..config import get_settings
+from ..llm import LLMClient
 from ..models import AgentState
 from .base import BaseAgent
 
@@ -34,9 +35,10 @@ class WriterAgent(BaseAgent):
                 SYSTEM,
                 f"模板：\n{self.template}\n\n输入素材：\n{context}",
                 temperature=0.3,
+                max_tokens=2048,
             )
             state.report_md = md
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             return self._err(state, f"生成失败: {e}")
         return state
 

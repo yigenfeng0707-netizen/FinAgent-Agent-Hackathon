@@ -6,7 +6,7 @@ import os
 from finagent.config import Settings
 
 
-def test_defaults(monkeypatch) -> None:  # noqa: ANN001
+def test_defaults(monkeypatch) -> None:
     # 隔离环境变量与 .env，确保测的是代码默认值而非运行时配置
     for k in (
         "LLM_MODEL", "LLM_API_KEY", "LLM_BASE_URL", "TOKEN_BUDGET",
@@ -19,14 +19,14 @@ def test_defaults(monkeypatch) -> None:  # noqa: ANN001
     assert s.cors_list == ["http://localhost:3000"]
 
 
-def test_warn_threshold(monkeypatch) -> None:  # noqa: ANN001
+def test_warn_threshold(monkeypatch) -> None:
     for k in ("TOKEN_BUDGET", "TOKEN_WARN_RATIO"):
         monkeypatch.delenv(k, raising=False)
     s = Settings(_env_file=None, token_budget=1000, token_warn_ratio=0.8)  # type: ignore[call-arg]
     assert s.token_warn_threshold == 800
 
 
-def test_env_override(monkeypatch) -> None:  # noqa: ANN001
+def test_env_override(monkeypatch) -> None:
     # 验证赛事下发的真实配置能正确加载
     monkeypatch.setenv("LLM_MODEL", "sensenova-6.7-flash-lite")
     monkeypatch.setenv("LLM_API_KEY", "sk-test")

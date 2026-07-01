@@ -31,3 +31,19 @@ def test_usage(client: TestClient) -> None:
 def test_research_validation(client: TestClient) -> None:
     r = client.post("/research", json={"query": ""})
     assert r.status_code == 422  # pydantic 校验失败
+
+
+def test_export_docx(client: TestClient) -> None:
+    r = client.post(
+        "/research/export/docx",
+        json={
+            "query": "测试公司",
+            "task_id": "t001",
+            "report": "# 标题\n\n正文",
+            "indicators": [{"name": "营收", "value": 100, "unit": "亿"}],
+            "review": {"consistent": True, "violations": []},
+        },
+    )
+    assert r.status_code == 200
+    assert "wordprocessingml" in r.headers.get("content-type", "")
+    assert len(r.content) > 1000

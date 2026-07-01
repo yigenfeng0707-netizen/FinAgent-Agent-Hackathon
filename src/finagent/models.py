@@ -23,6 +23,7 @@ class AgentState(BaseModel):
     task_id: str
     query: str  # 公司/行业
     plan: str | None = None
+    key_metrics: list[str] = Field(default_factory=list)  # 规划阶段产出的重点指标清单，透传给 extractor
     raw_docs: list[dict] = Field(default_factory=list)
     cleaned_docs: list[dict] = Field(default_factory=list)
     indicators: list[dict] = Field(default_factory=list)

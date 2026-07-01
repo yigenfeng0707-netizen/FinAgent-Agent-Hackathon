@@ -41,7 +41,7 @@ docker compose up -d
 ```
 
 ## 测试与质量
-- 12 个单元测试全通过
+- 30 个单元测试全通过
 - TypeScript tsc --noEmit 零错误
 - ESLint 零警告
 - AST 解析 28 个源文件全通过
@@ -51,7 +51,7 @@ docker compose up -d
 |---|---|
 | 业务落地价值 | 真实投研流程，替代率 ≥55% 工时可量化 |
 | 技术创新性 | 多Agent + 昇腾算力 + 1M长上下文 + 数字双层复核 |
-| 完成度 | 一键Docker + 在线Demo + 12单测 + 部署文档 |
+| 完成度 | 一键Docker + 在线Demo + 30单测 + 部署文档 |
 | 商业化潜力 | ROI 6.5×，SaaS+私有化双模式（docs/business.md） |
 | 路演表现 | 5分钟脚本 + Demo + 20题Q&A（docs/pitch.md） |
 

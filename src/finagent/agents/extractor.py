@@ -22,19 +22,29 @@ class ExtractorAgent(BaseAgent):
 
     async def run(self, state: AgentState) -> AgentState:
         all_indicators: list[dict] = []
-        for d in state.cleaned_docs:
-            text = d.get("text", "")
-            if not text:
-                continue
-            try:
-                raw = await self._chat(SYSTEM, text[:8000], temperature=0.0)
-                items = json.loads(raw)
-                if isinstance(items, list):
-                    for it in items:
-                        it["source_doc"] = d.get("scope", "")
-                        all_indicators.append(it)
-            except Exception as e:  # noqa: BLE001
-                state.errors.append(f"[extractor] {e}")
+        # 规划阶段产出的重点指标清单，作为抽取优先级提示注入 user prompt
+        metrics_hint = ""
+        if state.key_metrics:
+            metrics_hint = "\n\n【重点抽取清单（务必优先覆盖，缺失则按文本实际抽取）】\n- " + "\n- ".join(state.key_metrics)
+        chunks = [d.get("text", "") for d in state.cleaned_docs if d.get("text")]
+        combined = "\n\n".join(chunks)[:6000]
+        if not combined:
+            state.errors.append("[extractor] 无可用文本")
+            return state
+        try:
+            raw = await self._chat(
+                SYSTEM,
+                f"{combined}{metrics_hint}",
+                temperature=0.0,
+                max_tokens=1536,
+            )
+            items = json.loads(raw)
+            if isinstance(items, list):
+                for it in items:
+                    it["source_doc"] = state.query
+                    all_indicators.append(it)
+        except Exception as e:
+            state.errors.append(f"[extractor] {e}")
         # 合并同名指标（取置信度最高）
         merged: dict[str, dict] = {}
         for it in all_indicators:

@@ -32,4 +32,4 @@ def setup_logging() -> None:
     )
 
 
-__all__ = ["setup_logging", "logger"]
+__all__ = ["logger", "setup_logging"]

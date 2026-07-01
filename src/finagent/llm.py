@@ -1,8 +1,9 @@
-"""LLM 客户端封装（OpenAI 兼容，默认指向 AtomGit AI GLM-5.2）。
+"""LLM 客户端封装（OpenAI 兼容，支持主通道 + fallback 自动切换）。
 
 特性：
 - tenacity 重试 + 超时
-- Token 用量埋点（赛事要求100M额度监控）
+- primary / fallback1 / fallback2 故障转移
+- Token 用量埋点
 - 流式与非流式
 """
 from __future__ import annotations
@@ -11,12 +12,6 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 
 from openai import AsyncOpenAI
-from tenacity import (
-    retry,
-    retry_if_exception_type,
-    stop_after_attempt,
-    wait_exponential,
-)
 
 from .config import Settings, get_settings
 from .logging import logger
@@ -29,24 +24,64 @@ class TokenUsage:
     total: int = 0
 
 
+@dataclass(frozen=True, slots=True)
+class LLMEndpoint:
+    name: str
+    base_url: str
+    api_key: str
+    model: str
+
+
 class TokenBudgetExceeded(RuntimeError):
     """超出赛事 Token 预算。"""
 
 
 class LLMClient:
-    """异步 LLM 客户端 + 用量计数器。"""
+    """异步 LLM 客户端 + 用量计数器 + 多端点 fallback。"""
 
     def __init__(self, settings: Settings | None = None) -> None:
         self.settings = settings or get_settings()
-        self._client = AsyncOpenAI(
-            base_url=self.settings.llm_base_url,
-            api_key=self.settings.llm_api_key,
-            timeout=self.settings.llm_timeout,
-            max_retries=self.settings.llm_max_retries,
-        )
+        self.endpoints = self._build_endpoints()
         self.usage = TokenUsage()
         self._budget = self.settings.token_budget
         self._warn_threshold = self.settings.token_warn_threshold
+        logger.info(
+            "LLM 端点链：{}",
+            " -> ".join(f"{e.name}({e.model})" for e in self.endpoints),
+        )
+
+    def _build_endpoints(self) -> list[LLMEndpoint]:
+        s = self.settings
+        chain = [
+            LLMEndpoint("primary", s.llm_base_url, s.llm_api_key, s.llm_model),
+        ]
+        if s.llm_fallback1_base_url and s.llm_fallback1_api_key and s.llm_fallback1_model:
+            chain.append(
+                LLMEndpoint(
+                    "fallback1",
+                    s.llm_fallback1_base_url,
+                    s.llm_fallback1_api_key,
+                    s.llm_fallback1_model,
+                )
+            )
+        if s.llm_fallback2_base_url and s.llm_fallback2_api_key and s.llm_fallback2_model:
+            chain.append(
+                LLMEndpoint(
+                    "fallback2",
+                    s.llm_fallback2_base_url,
+                    s.llm_fallback2_api_key,
+                    s.llm_fallback2_model,
+                )
+            )
+        return chain
+
+    def _client_for(self, ep: LLMEndpoint) -> AsyncOpenAI:
+        return AsyncOpenAI(
+            base_url=ep.base_url,
+            api_key=ep.api_key,
+            timeout=self.settings.llm_timeout,
+            max_retries=self.settings.llm_max_retries,
+        )
 
     def _check_budget(self) -> None:
         if self.usage.total >= self._budget:
@@ -65,15 +100,38 @@ class LLMClient:
         self.usage.prompt += getattr(usage, "prompt_tokens", 0)
         self.usage.completion += getattr(usage, "completion_tokens", 0)
         self.usage.total = self.usage.prompt + self.usage.completion
-        logger.info("LLM 用量累计 prompt={} completion={} total={}", self.usage.prompt, self.usage.completion, self.usage.total)
+        logger.info(
+            "LLM 用量累计 prompt={} completion={} total={}",
+            self.usage.prompt,
+            self.usage.completion,
+            self.usage.total,
+        )
         self._check_budget()
 
-    @retry(
-        retry=retry_if_exception_type(Exception),
-        stop=stop_after_attempt(3),
-        wait=wait_exponential(multiplier=1, min=1, max=10),
-        reraise=True,
-    )
+    async def _chat_once(
+        self,
+        ep: LLMEndpoint,
+        messages: list[dict],
+        *,
+        temperature: float,
+        max_tokens: int | None,
+        response_format: dict | None,
+    ) -> str:
+        client = self._client_for(ep)
+        kwargs: dict = {
+            "model": ep.model,
+            "messages": messages,
+            "temperature": temperature,
+        }
+        if max_tokens:
+            kwargs["max_tokens"] = max_tokens
+        if response_format:
+            kwargs["response_format"] = response_format
+        resp = await client.chat.completions.create(**kwargs)
+        if resp.usage:
+            self._acc(resp.usage)
+        return resp.choices[0].message.content or ""
+
     async def chat(
         self,
         messages: list[dict],
@@ -82,35 +140,53 @@ class LLMClient:
         max_tokens: int | None = None,
         response_format: dict | None = None,
     ) -> str:
-        kwargs: dict = {
-            "model": self.settings.llm_model,
-            "messages": messages,
-            "temperature": temperature,
-        }
-        if max_tokens:
-            kwargs["max_tokens"] = max_tokens
-        if response_format:
-            kwargs["response_format"] = response_format
-        resp = await self._client.chat.completions.create(**kwargs)
-        if resp.usage:
-            self._acc(resp.usage)
-        return resp.choices[0].message.content or ""
+        last_err: Exception | None = None
+        for ep in self.endpoints:
+            try:
+                return await self._chat_once(
+                    ep,
+                    messages,
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                    response_format=response_format,
+                )
+            except TokenBudgetExceeded:
+                raise
+            except Exception as exc:
+                last_err = exc
+                logger.warning("LLM {} 调用失败，尝试下一端点：{}", ep.name, exc)
+        if last_err:
+            raise last_err
+        raise RuntimeError("无可用 LLM 端点")
 
     async def stream(
         self, messages: list[dict], *, temperature: float = 0.2
     ) -> AsyncIterator[str]:
-        stream = await self._client.chat.completions.create(
-            model=self.settings.llm_model,
-            messages=messages,
-            temperature=temperature,
-            stream=True,
-            stream_options={"include_usage": True},
-        )
-        async for chunk in stream:
-            if chunk.choices and chunk.choices[0].delta.content:
-                yield chunk.choices[0].delta.content
-        if stream.usage:
-            self._acc(stream.usage)
+        last_err: Exception | None = None
+        for ep in self.endpoints:
+            try:
+                client = self._client_for(ep)
+                stream = await client.chat.completions.create(
+                    model=ep.model,
+                    messages=messages,
+                    temperature=temperature,
+                    stream=True,
+                    stream_options={"include_usage": True},
+                )
+                async for chunk in stream:
+                    if chunk.choices and chunk.choices[0].delta.content:
+                        yield chunk.choices[0].delta.content
+                if stream.usage:
+                    self._acc(stream.usage)
+                return
+            except TokenBudgetExceeded:
+                raise
+            except Exception as exc:
+                last_err = exc
+                logger.warning("LLM stream {} 失败，尝试下一端点：{}", ep.name, exc)
+        if last_err:
+            raise last_err
+        raise RuntimeError("无可用 LLM 端点")
 
 
-__all__ = ["LLMClient", "TokenUsage", "TokenBudgetExceeded"]
+__all__ = ["LLMClient", "TokenBudgetExceeded", "TokenUsage"]

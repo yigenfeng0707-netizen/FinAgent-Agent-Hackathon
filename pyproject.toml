@@ -30,6 +30,8 @@ dependencies = [
     "orjson>=3.10.11",
     "loguru>=0.7.2",
     "tiktoken>=0.8.0",
+    "python-docx>=1.1.2",
+    "matplotlib>=3.9.0",
 ]
 
 [project.optional-dependencies]

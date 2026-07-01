@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 
+from ..data.builtin_dataset import lookup as builtin_lookup
 from ..llm import LLMClient
 from ..models import AgentState
 from .base import BaseAgent
@@ -26,13 +27,20 @@ class PlannerAgent(BaseAgent):
         super().__init__(llm)
 
     async def run(self, state: AgentState) -> AgentState:
+        # 内置数据集命中时跳过 LLM 规划，加速 Demo / 答辩链路
+        if builtin_lookup(state.query):
+            state.plan = f"内置合规数据集直出：{state.query}"
+            state.key_metrics = [
+                "营业收入", "净利润", "毛利率", "研发投入", "市占率", "装机量",
+            ]
+            state.raw_docs = [{"scope": state.query}]
+            return state
         try:
             raw = await self._chat(SYSTEM, state.query, temperature=0.1)
             plan = json.loads(raw)
             state.plan = plan.get("plan", "")
+            state.key_metrics = plan.get("key_metrics", [])
             state.raw_docs = [{"scope": s} for s in plan.get("scope", [])]
-            # key_metrics 暂存于 cleaned_docs 占位，后续 extractor 使用
-            state.cleaned_docs = [{"key_metrics": plan.get("key_metrics", [])}]
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             return self._err(state, f"规划失败: {e}")
         return state

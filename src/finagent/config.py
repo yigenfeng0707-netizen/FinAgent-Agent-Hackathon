@@ -4,7 +4,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, computed_field
+from pydantic import computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,12 +19,20 @@ class Settings(BaseSettings):
     app_port: int = 8000
     log_level: str = "INFO"
 
-    # 大模型（AtomGit AI，昇腾0Day支持GLM-5.2）
+    # 大模型（主通道 + 可选 fallback，见 D:\自定义大模型配置.txt）
     llm_base_url: str = "https://ai.atomgit.com/v1"
     llm_api_key: str = "replace-with-your-atomgit-api-key"
     llm_model: str = "glm-5.2"
     llm_timeout: int = 120
     llm_max_retries: int = 3
+
+    llm_fallback1_base_url: str = ""
+    llm_fallback1_api_key: str = ""
+    llm_fallback1_model: str = ""
+
+    llm_fallback2_base_url: str = ""
+    llm_fallback2_api_key: str = ""
+    llm_fallback2_model: str = ""
 
     # Token 预算监控
     token_budget: int = 100_000_000

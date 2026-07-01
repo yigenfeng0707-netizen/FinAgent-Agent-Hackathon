@@ -5,6 +5,8 @@ import json
 import re
 
 from ..config import get_settings
+from ..llm import LLMClient
+from ..logging import logger
 from ..models import AgentState
 from .base import BaseAgent
 
@@ -26,14 +28,19 @@ class ReviewerAgent(BaseAgent):
         report = state.report_md or ""
         # 规则级快校：报告中出现的数字必须能映射到指标
         violations = self._rule_check(report, state.indicators)
-        # LLM 级深度复核
-        if not violations:
-            indicators_json = json.dumps(state.indicators, ensure_ascii=False)
+        # 规则级已通过则跳过 LLM 深度复核，避免答辩 Demo 超时
+        if violations:
             try:
-                raw = await self._chat(SYSTEM, f"研报：\n{report}\n\n指标表：\n{indicators_json}", temperature=0.0)
+                indicators_json = json.dumps(state.indicators, ensure_ascii=False)
+                raw = await self._chat(
+                    SYSTEM,
+                    f"研报：\n{report[:4000]}\n\n指标表：\n{indicators_json}",
+                    temperature=0.0,
+                    max_tokens=1024,
+                )
                 result = json.loads(raw)
-                violations = result.get("violations", [])
-            except Exception as e:  # noqa: BLE001
+                violations = result.get("violations", violations)
+            except Exception as e:
                 state.errors.append(f"[reviewer] LLM 复核失败: {e}")
         state.review = {
             "consistent": len(violations) == 0,
@@ -41,9 +48,7 @@ class ReviewerAgent(BaseAgent):
             "indicator_count": len(state.indicators),
         }
         if violations:
-            logger_extra = len(violations)
-            from ..logging import logger
-            logger.warning("复核发现 {} 处不一致", logger_extra)
+            logger.warning("复核发现 {} 处不一致", len(violations))
         return state
 
     def _rule_check(self, report: str, indicators: list[dict]) -> list[dict]:

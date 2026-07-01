@@ -13,6 +13,7 @@ from .cleaner import CleanerAgent
 from .extractor import ExtractorAgent
 from .fetcher import FetcherAgent
 from .planner import PlannerAgent
+from .pipeline import AGENT_LABELS, AGENT_ORDER
 from .reviewer import ReviewerAgent
 from .writer import WriterAgent
 
@@ -47,14 +48,13 @@ def build_graph(llm: LLMClient) -> Any:
     """构建多 Agent 流水线图。"""
     agents = build_agents(llm)
     g: StateGraph = StateGraph(AgentState)
-    order = ["planner", "fetcher", "cleaner", "extractor", "calculator", "writer", "reviewer"]
-    for n in order:
+    for n in AGENT_ORDER:
         g.add_node(n, _wrap(agents[n]))
-    for i in range(len(order) - 1):
-        g.add_edge(order[i], order[i + 1])
-    g.add_edge(order[-1], END)
-    g.set_entry_point(order[0])
+    for i in range(len(AGENT_ORDER) - 1):
+        g.add_edge(AGENT_ORDER[i], AGENT_ORDER[i + 1])
+    g.add_edge(AGENT_ORDER[-1], END)
+    g.set_entry_point(AGENT_ORDER[0])
     return g.compile()
 
 
-__all__ = ["build_agents", "build_graph"]
+__all__ = ["AGENT_LABELS", "AGENT_ORDER", "build_agents", "build_graph"]

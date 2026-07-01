@@ -9,6 +9,7 @@ from bs4 import BeautifulSoup
 
 from ..config import get_settings
 from ..data.builtin_dataset import lookup as builtin_lookup
+from ..llm import LLMClient
 from ..logging import logger
 from ..models import AgentState
 from .base import BaseAgent
@@ -25,6 +26,11 @@ class FetcherAgent(BaseAgent):
         self.cache.mkdir(parents=True, exist_ok=True)
 
     async def run(self, state: AgentState) -> AgentState:
+        builtin = builtin_lookup(state.query)
+        if builtin:
+            logger.info("使用内置合规数据集：{}", state.query)
+            state.raw_docs = builtin
+            return state
         docs: list[dict] = []
         async with httpx.AsyncClient(
             timeout=self.settings.data_fetch_timeout,
@@ -42,7 +48,7 @@ class FetcherAgent(BaseAgent):
                             "hash": hashlib.sha256(text.encode()).hexdigest()[:16],
                         }
                     )
-                except Exception as e:  # noqa: BLE001
+                except Exception as e:
                     logger.warning("抓取 {} 失败: {}", topic, e)
         # 网络抓取失败或为空时，回退到内置合规数据集（保证 Demo 稳定可演示）
         if not docs or all(not d.get("text") or d["text"].startswith("（无公开摘要") for d in docs):

@@ -2,11 +2,10 @@
 from __future__ import annotations
 
 from finagent.agents.reviewer import ReviewerAgent
-from finagent.models import AgentState
 
 
 class _StubLLM:
-    async def chat(self, *a, **k):  # noqa: ANN002
+    async def chat(self, *a, **k):
         return '{"consistent": true, "violations": [], "suggestions": []}'
 
 
