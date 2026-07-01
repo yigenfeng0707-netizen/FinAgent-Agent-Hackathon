@@ -31,10 +31,14 @@ function initialPipeline(): Record<string, AgentStatus> {
   return Object.fromEntries(AGENTS.map((a) => [a.id, 'pending']));
 }
 
-function parseSSEChunk(buffer: string): { events: { event: string; data: string }[]; rest: string } {
+function parseSSEChunk(
+  buffer: string,
+  flush = false,
+): { events: { event: string; data: string }[]; rest: string } {
+  const normalized = buffer.replace(/\r\n/g, '\n');
   const events: { event: string; data: string }[] = [];
-  const parts = buffer.split('\n\n');
-  const rest = parts.pop() ?? '';
+  const parts = normalized.split('\n\n');
+  const rest = flush ? '' : (parts.pop() ?? '');
   for (const block of parts) {
     if (!block.trim()) continue;
     let event = 'message';
@@ -45,7 +49,17 @@ function parseSSEChunk(buffer: string): { events: { event: string; data: string 
     }
     if (data) events.push({ event, data });
   }
-  return { events, rest };
+  return { events, rest: flush ? '' : rest };
+}
+
+async function fetchResearchSync(query: string): Promise<ResearchResp> {
+  const r = await fetch('/api/research', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query }),
+  });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
 }
 
 export default function Home() {
@@ -67,6 +81,7 @@ export default function Home() {
     setErr('');
     setData(null);
     setPipeline(initialPipeline());
+    let gotComplete = false;
     try {
       const r = await fetch('/api/research/stream', {
         method: 'POST',
@@ -80,9 +95,8 @@ export default function Home() {
       let buf = '';
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
-        buf += decoder.decode(value, { stream: true });
-        const { events, rest } = parseSSEChunk(buf);
+        if (value) buf += decoder.decode(value, { stream: true });
+        const { events, rest } = parseSSEChunk(buf, done);
         buf = rest;
         for (const ev of events) {
           if (ev.event === 'progress') {
@@ -91,11 +105,18 @@ export default function Home() {
           } else if (ev.event === 'complete') {
             setData(JSON.parse(ev.data) as ResearchResp);
             setPipeline(Object.fromEntries(AGENTS.map((a) => [a.id, 'done'])));
+            gotComplete = true;
           } else if (ev.event === 'error') {
             const e = JSON.parse(ev.data) as { detail: string };
             throw new Error(e.detail);
           }
         }
+        if (done) break;
+      }
+      if (!gotComplete) {
+        const fallback = await fetchResearchSync(query);
+        setData(fallback);
+        setPipeline(Object.fromEntries(AGENTS.map((a) => [a.id, 'done'])));
       }
     } catch (e: any) {
       setErr(e.message || '请求失败');
