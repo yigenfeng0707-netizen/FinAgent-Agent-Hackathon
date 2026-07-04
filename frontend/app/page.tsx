@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import useSWR from 'swr';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -26,6 +26,7 @@ type ResearchResp = {
   token_used: number;
   errors: string[];
 };
+type ChartImage = { id: string; title: string; png_base64: string };
 
 function initialPipeline(): Record<string, AgentStatus> {
   return Object.fromEntries(AGENTS.map((a) => [a.id, 'pending']));
@@ -67,6 +68,8 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [data, setData] = useState<ResearchResp | null>(null);
+  const [charts, setCharts] = useState<ChartImage[]>([]);
+  const [chartsLoading, setChartsLoading] = useState(false);
   const [err, setErr] = useState('');
   const [pipeline, setPipeline] = useState<Record<string, AgentStatus>>(initialPipeline);
   const { data: usage } = useSWR('/api/usage', fetcher, { refreshInterval: 5000 });
@@ -75,11 +78,42 @@ export default function Home() {
     setPipeline((prev) => ({ ...prev, [node]: status }));
   }, []);
 
+  useEffect(() => {
+    if (!data?.indicators?.length) {
+      setCharts([]);
+      return;
+    }
+    let cancelled = false;
+    setChartsLoading(true);
+    fetch('/api/research/preview/charts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ indicators: data.indicators }),
+    })
+      .then(async (r) => {
+        if (!r.ok) throw new Error(await r.text());
+        return r.json() as Promise<{ charts: ChartImage[] }>;
+      })
+      .then((j) => {
+        if (!cancelled) setCharts(j.charts ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setCharts([]);
+      })
+      .finally(() => {
+        if (!cancelled) setChartsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [data]);
+
   async function run() {
     if (!query.trim()) return;
     setLoading(true);
     setErr('');
     setData(null);
+    setCharts([]);
     setPipeline(initialPipeline());
     let gotComplete = false;
     try {
@@ -223,15 +257,16 @@ export default function Home() {
                 {downloading ? '导出中…' : '⬇ 下载 Word 研报'}
               </button>
             </div>
-            <div className="indicators">
+            <div className="indicators pro-table">
               <table>
                 <thead><tr><th>指标</th><th>数值</th><th>单位</th><th>周期</th><th>置信度</th></tr></thead>
                 <tbody>
                   {data.indicators.map((it, i) => (
-                    <tr key={i}>
-                      <td>{it.name}</td><td>{it.value}</td><td>{it.unit || ''}</td>
+                    <tr key={i} className={i % 2 === 1 ? 'alt' : ''}>
+                      <td>{it.name}</td><td className="num">{it.value}</td><td>{it.unit || ''}</td>
                       <td>{it.period || ''}</td>
-                      <td className={(it.confidence || 1) < 0.6 ? 'warn' : 'ok'}>
+                      <td className={(it.confidence || 1) < 0.6 ? 'warn' : 'ok'}
+                        title={(it as Indicator & { confidence_basis?: string }).confidence_basis || ''}>
                         {((it.confidence || 1) * 100).toFixed(0)}%
                       </td>
                     </tr>
@@ -239,6 +274,27 @@ export default function Home() {
                 </tbody>
               </table>
             </div>
+            {(chartsLoading || charts.length > 0) && (
+              <div className="charts-section">
+                <h3>专业图表</h3>
+                {chartsLoading && charts.length === 0 && (
+                  <p className="charts-loading">图表渲染中…</p>
+                )}
+                <div className="charts-grid">
+                  {charts.map((c) => (
+                    <figure key={c.id} className="chart-card">
+                      <figcaption>{c.title}</figcaption>
+                      <img
+                        src={`data:image/png;base64,${c.png_base64}`}
+                        alt={c.title}
+                        loading="lazy"
+                      />
+                      <p className="chart-caption">数据来源：FinAgent 自动抽取 · 公开披露信息</p>
+                    </figure>
+                  ))}
+                </div>
+              </div>
+            )}
             <div style={{ marginTop: 12 }}>
               <strong>复核：</strong>
               <span className={data.review.consistent ? 'ok' : 'err'}>

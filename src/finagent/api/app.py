@@ -17,6 +17,7 @@ from sse_starlette.sse import EventSourceResponse
 from ..agents import AGENT_LABELS, AGENT_ORDER, build_graph
 from ..config import get_settings
 from ..export.docx import build_docx, safe_filename
+from ..export.charts import build_chart_images
 from ..llm import LLMClient
 from ..logging import logger, setup_logging
 from ..models import AgentState
@@ -41,6 +42,15 @@ class ExportDocxRequest(BaseModel):
     report: str
     indicators: list[dict] = Field(default_factory=list)
     review: dict = Field(default_factory=dict)
+    model: str = Field(default="", description="生成模型名称，写入 Word 封面")
+
+
+class ChartsPreviewRequest(BaseModel):
+    indicators: list[dict] = Field(default_factory=list)
+
+
+class ChartsPreviewResponse(BaseModel):
+    charts: list[dict]
 
 
 settings = get_settings()
@@ -193,6 +203,12 @@ async def research_stream(req: ResearchRequest) -> EventSourceResponse:
     return EventSourceResponse(_research_event_stream(req.query))
 
 
+@app.post("/research/preview/charts", response_model=ChartsPreviewResponse)
+async def preview_charts(req: ChartsPreviewRequest) -> ChartsPreviewResponse:
+    """返回研报图表 PNG（base64），供网页预览与 Word 导出共用同一渲染逻辑。"""
+    return ChartsPreviewResponse(charts=build_chart_images(req.indicators))
+
+
 @app.post("/research/export/docx")
 async def export_docx(req: ExportDocxRequest) -> StreamingResponse:
     """导出 Word 格式完整研报（含指标表与图表）。"""
@@ -203,6 +219,7 @@ async def export_docx(req: ExportDocxRequest) -> StreamingResponse:
             report_md=req.report,
             indicators=req.indicators,
             review=req.review,
+            model=req.model,
         )
     except Exception as e:
         logger.exception("Word 导出失败")

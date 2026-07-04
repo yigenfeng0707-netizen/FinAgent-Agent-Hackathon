@@ -17,6 +17,19 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .indicators table { width: 100%; border-collapse: collapse; margin-top: 12px; }
 .indicators th, .indicators td { padding: 8px 10px; border-bottom: 1px solid #1f2937; text-align: left; font-size: 14px; }
 .indicators th { color: var(--muted); font-weight: 500; }
+.pro-table table { border: 1px solid #1f2937; border-radius: 8px; overflow: hidden; }
+.pro-table thead { background: linear-gradient(180deg, #1565c0, #1e40af); }
+.pro-table th { color: #fff !important; font-weight: 600; border-bottom: none; }
+.pro-table td.num { font-weight: 700; color: #93c5fd; }
+.pro-table tr.alt td { background: rgba(240, 244, 250, 0.04); }
+.charts-section { margin-top: 24px; padding-top: 20px; border-top: 1px solid #1f2937; }
+.charts-section h3 { font-size: 16px; margin-bottom: 14px; color: var(--accent); }
+.charts-loading { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+.charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.chart-card { background: #0b1020; border: 1px solid #1f2937; border-radius: 10px; padding: 12px; margin: 0; }
+.chart-card figcaption { font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--text); }
+.chart-card img { width: 100%; height: auto; border-radius: 6px; display: block; }
+.chart-caption { font-size: 11px; color: var(--muted); text-align: center; margin-top: 8px; }
 .report { line-height: 1.7; }
 .report h1 { font-size: 22px; margin: 16px 0 8px; }
 .report h2 { font-size: 17px; margin: 14px 0 6px; color: var(--accent); }

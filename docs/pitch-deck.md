@@ -1,8 +1,8 @@
 # 路演 PPT（官方模板 · 5 分钟）
 
 > **模板来源**：工作区 `Agent Hackathon.pptx`（主办方官方版式）
-> **成品文件**：`FinAgent-Pitch.pptx`（根目录）
-> **一键生成**：`python _build_pitch_pptx.py`
+> **成品文件**：`FinAgent-Pitch.pptx`（根目录）｜**总决赛最终稿**：`FinAgent-Pitch-Final.pptx`（含第 10 页 60 秒电影级 MP4）
+> **一键生成**：`python _build_pitch_pptx.py` ｜ 片尾视频：`python _cinema_finale.py` → `python _build_pitch_final.py`
 > **配合脚本**：`docs/pitch.md` 5 分钟路演稿 + 演讲者备注（已写入 PPT 备注）
 
 ## 官方版式说明

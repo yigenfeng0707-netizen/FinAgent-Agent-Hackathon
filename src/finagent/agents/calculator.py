@@ -1,6 +1,7 @@
 """指标计算 Agent：派生指标（增速、PE/PB）+ 异常检测。"""
 from __future__ import annotations
 
+from ..confidence import calibrate_indicators
 from ..models import AgentState
 from .base import BaseAgent
 
@@ -27,13 +28,16 @@ class CalculatorAgent(BaseAgent):
                         "unit": "%",
                         "period": rev.get("period", ""),
                         "source": "派生",
-                        "confidence": 0.95,
                     })
             except (ValueError, TypeError):
                 pass
-        # 异常检测：置信度过低告警
-        low = [it for it in enriched if it.get("confidence", 1.0) < 0.6]
+        # 异常检测：校准后置信度过低告警
+        state.indicators = calibrate_indicators(
+            enriched,
+            cleaned_docs=state.cleaned_docs,
+            key_metrics=state.key_metrics,
+        )
+        low = [it for it in state.indicators if it.get("confidence", 1.0) < 0.6]
         if low:
             state.errors.append(f"[calculator] 低置信度指标 {len(low)} 个")
-        state.indicators = enriched
         return state

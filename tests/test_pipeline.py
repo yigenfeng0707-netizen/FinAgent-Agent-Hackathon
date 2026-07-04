@@ -147,6 +147,8 @@ async def test_end_to_end_pipeline_happy_path() -> None:
     # calculator（无上期营收，不派生增速，仅低置信度告警）
     state = await CalculatorAgent(llm).run(state)
     assert len(state.indicators) >= 4  # 派生未触发但不应丢失原指标
+    confs = [it["confidence"] for it in state.indicators]
+    assert max(confs) - min(confs) >= 0.03 or len(set(confs)) > 1
 
     # writer
     state = await WriterAgent(llm).run(state)
@@ -176,6 +178,7 @@ async def test_calculator_derives_revenue_growth() -> None:
     assert abs(growth[0]["value"] - 22.01) < 0.1
     assert growth[0]["unit"] == "%"
     assert growth[0]["source"] == "派生"
+    assert growth[0]["confidence"] == 0.88
 
 
 async def test_calculator_flags_low_confidence() -> None:

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 
+from ..confidence import calibrate_indicators
 from ..models import AgentState
 from .base import BaseAgent
 
@@ -11,6 +12,7 @@ SYSTEM = """你是财务结构化抽取专家。
 [{"name":"营业收入","value":123.45,"unit":"亿元","period":"2025年报","source":"片段来源","confidence":0.9}]
 - value 必为数字或空字符串
 - 仅抽取文本明确提及的数据，禁止臆造
+- confidence 为自评初值(0.5-1.0)，系统会按来源与交叉验证再校准
 - 单位统一归一（元/万元/亿元）
 - **指标名称必须唯一且带主体/上下文**，避免歧义合并。例如同一字段名下若属不同公司，须命名为"宁德时代-动力电池装机量"、"比亚迪-动力电池装机量"，不可都叫"动力电池装机量"
 仅返回 JSON 数组，禁止解释。"""
@@ -53,5 +55,9 @@ class ExtractorAgent(BaseAgent):
                 continue
             if key not in merged or it.get("confidence", 0) > merged[key].get("confidence", 0):
                 merged[key] = it
-        state.indicators = list(merged.values())
+        state.indicators = calibrate_indicators(
+            list(merged.values()),
+            cleaned_docs=state.cleaned_docs,
+            key_metrics=state.key_metrics,
+        )
         return state
