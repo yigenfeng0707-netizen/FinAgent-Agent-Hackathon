@@ -6,7 +6,7 @@
 
 ![FinAgent 封面](assets/cover.png)
 
-![7-Agent 流水线](assets/cover-flow.png)
+![8-Agent 流水线](assets/cover-flow.png)
 
 [![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg)](https://fastapi.tiangolo.com)
