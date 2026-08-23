@@ -7,6 +7,7 @@ from langgraph.graph import END, StateGraph
 
 from ..llm import LLMClient
 from ..models import AgentState
+from .alternative_data import AlternativeDataAgent
 from .base import BaseAgent
 from .calculator import CalculatorAgent
 from .cleaner import CleanerAgent
@@ -22,6 +23,7 @@ def build_agents(llm: LLMClient) -> dict[str, BaseAgent]:
     return {
         "planner": PlannerAgent(llm),
         "fetcher": FetcherAgent(llm),
+        "alternative_data": AlternativeDataAgent(llm),
         "cleaner": CleanerAgent(llm),
         "extractor": ExtractorAgent(llm),
         "calculator": CalculatorAgent(llm),
@@ -59,4 +61,3 @@ def build_graph(llm: LLMClient) -> Any:
 
 __all__ = ["AGENT_LABELS", "AGENT_ORDER", "build_agents", "build_graph"]
 
-from .alternative_data import AlternativeDataAgent
