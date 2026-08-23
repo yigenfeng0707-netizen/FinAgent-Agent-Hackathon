@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, HttpUrl, field_validator
 class AgentName(StrEnum):
     PLANNER = "planner"
     FETCHER = "fetcher"
+    ALTERNATIVE_DATA = "alternative_data"
     CLEANER = "cleaner"
     EXTRACTOR = "extractor"
     CALCULATOR = "calculator"
@@ -25,6 +26,7 @@ class AgentState(BaseModel):
     plan: str | None = None
     key_metrics: list[str] = Field(default_factory=list)  # 规划阶段产出的重点指标清单，透传给 extractor
     raw_docs: list[dict] = Field(default_factory=list)
+    alt_data: dict | None = None  # 另类数据（社媒采集+情感分析结果）
     cleaned_docs: list[dict] = Field(default_factory=list)
     indicators: list[dict] = Field(default_factory=list)
     report_md: str | None = None
