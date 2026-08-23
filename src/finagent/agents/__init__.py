@@ -58,3 +58,5 @@ def build_graph(llm: LLMClient) -> Any:
 
 
 __all__ = ["AGENT_LABELS", "AGENT_ORDER", "build_agents", "build_graph"]
+
+from .alternative_data import AlternativeDataAgent
